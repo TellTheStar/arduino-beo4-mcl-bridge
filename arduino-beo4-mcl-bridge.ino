@@ -1,20 +1,20 @@
 /*
- * Beo4 -> IR Eye -> Arduino Nano -> MCL -> förstärkare
+ * Beo4 -> IR Eye -> Arduino Nano -> MCL -> amplifier
  *
- * En knapp på fjärrkontrollen tas emot av IR-ögat, slås upp i tabellen
- * KNAPPAR och skickas vidare på MCL-ledaren och/eller styr reläet.
- * Knappar som inte finns i tabellen skickas vidare oförändrade.
+ * A button press on the remote is received by the IR Eye, looked up in the
+ * BUTTONS table and forwarded on the MCL wire and/or used to switch the relay.
+ * Buttons that are not in the table are forwarded unchanged.
  *
- * Koppling:
- *   D2  vit sladd till R1 10 kohm, sedan MCL signalledare (vit/svart) (läser)
- *   D3  IR Eye DATA (vit)
- *   D4  Relä IN
- *   D8  1 kohm till basen på 2N2222A (sänder). 10 kohm bas till GND,
- *       kollektor till MCL signalledare (vit/svart) före R1, emitter till GND
- *   5V  från L7805CV OUT, som också matar IR Eye (grön) och relä VCC.
- *       Inte VIN, den behöver 7-12 V. Koppla loss 5V-pinnen innan USB ansluts
- *   GND gemensam punkt: L7805CV GND, B&O-uttagets jord,
- *       MCL datajord (svart), IR Eye (brun), relä GND, emitter
+ * Wiring:
+ *   D2  white wire to R1 10 kohm, then MCL signal wire (white/black) (reads)
+ *   D3  IR Eye DATA (white)
+ *   D4  Relay IN
+ *   D8  1 kohm to the base of a 2N2222A (transmits). 10 kohm base to GND,
+ *       collector to MCL signal wire (white/black) before R1, emitter to GND
+ *   5V  from L7805CV OUT, which also powers the IR Eye (green) and relay VCC.
+ *       Not VIN, which needs 7-12 V. Disconnect the 5V pin before plugging in USB
+ *   GND common point: L7805CV GND, B&O supply ground,
+ *       MCL data ground (black), IR Eye (brown), relay GND, emitter
  *
  * Serial Monitor: 115200 baud.
  */
@@ -22,306 +22,307 @@
 const byte MCL_PIN = 2;
 const byte IR_PIN = 3;
 const byte RELAY_PIN = 4;
-const byte SAND_PIN = 8;          // HIGH drar ner MCL-ledaren via transistorn
+const byte SEND_PIN = 8;          // HIGH pulls the MCL wire low through the transistor
 
 
 // --------------------------------------------------
-// KNAPPTABELL - lägg till fler rader här
+// BUTTON TABLE - add more rows here
 //
-// En knapp behöver bara stå här om den ska ha ett namn, styra reläet eller
-// inte skickas vidare. Alla andra knappar skickas till MCL ändå.
+// A button only needs to be listed if it should have a name, switch the relay
+// or not be forwarded. All other buttons are sent to MCL anyway.
 //
-// adress, kommando: skrivs ut när en okänd knapp trycks in.
-//                   ALLA = knappen gäller oavsett adress (TV-läge, radioläge...)
-// mcl:              SKICKA eller SKICKA_INTE till förstärkaren
-// relä:             RELA_PA, RELA_AV eller RELA_ORORD
+// address, command: printed when an unknown button is pressed.
+//                   ANY_ADDRESS = the button matches whatever the address is
+//                   (TV mode, radio mode...)
+// mcl:              SEND or DONT_SEND to the amplifier
+// relay:            RELAY_ON, RELAY_OFF or RELAY_UNCHANGED
 // --------------------------------------------------
 
-const unsigned int ALLA = 0xFFFF;
-enum { SKICKA_INTE, SKICKA };
-enum { RELA_ORORD, RELA_PA, RELA_AV };
+const unsigned int ANY_ADDRESS = 0xFFFF;
+enum { DONT_SEND, SEND };
+enum { RELAY_UNCHANGED, RELAY_ON, RELAY_OFF };
 
-struct Knapp {
-  unsigned int adress;
-  byte kommando;
-  char namn[11];                  // högst 10 tecken
+struct Button {
+  unsigned int address;
+  byte command;
+  char name[11];                  // at most 10 characters
   byte mcl;
-  byte rela;
+  byte relay;
 };
 
-const Knapp KNAPPAR[] PROGMEM = {
-  {ALLA,  0x0D, "Mute",       SKICKA_INTE, RELA_AV},   // bara reläet
-  {ALLA,  0x0C, "Off",        SKICKA,      RELA_AV},
-  {ALLA,  0x35, "GO",         SKICKA,      RELA_PA},
-  {ALLA,  0x60, "VOL+",       SKICKA,      RELA_PA},
-  {ALLA,  0x64, "VOL-",       SKICKA,      RELA_PA},
+const Button BUTTONS[] PROGMEM = {
+  {ANY_ADDRESS, 0x0D, "Mute",       DONT_SEND, RELAY_OFF},   // relay only
+  {ANY_ADDRESS, 0x0C, "Off",        SEND,      RELAY_OFF},
+  {ANY_ADDRESS, 0x35, "GO",         SEND,      RELAY_ON},
+  {ANY_ADDRESS, 0x60, "VOL+",       SEND,      RELAY_ON},
+  {ANY_ADDRESS, 0x64, "VOL-",       SEND,      RELAY_ON},
 
-  {0x001, 0x80, "TV",         SKICKA,      RELA_PA},
-  {0x001, 0x81, "RADIO",      SKICKA,      RELA_PA},
-  {0x001, 0x85, "VTape",      SKICKA,      RELA_PA},
-  {0x001, 0x8A, "Satelite",   SKICKA,      RELA_PA},
-  {0x001, 0x91, "ATape",      SKICKA,      RELA_PA},
-  {0x001, 0x92, "CD",         SKICKA,      RELA_PA},
-  {0x001, 0x93, "Phono",      SKICKA,      RELA_PA},
-  {0x001, 0x94, "S-ATape",    SKICKA,      RELA_PA},
-  {0x000, 0x88, "Text",       SKICKA,      RELA_PA},
+  {0x001,       0x80, "TV",         SEND,      RELAY_ON},
+  {0x001,       0x81, "RADIO",      SEND,      RELAY_ON},
+  {0x001,       0x85, "VTape",      SEND,      RELAY_ON},
+  {0x001,       0x8A, "Satelite",   SEND,      RELAY_ON},
+  {0x001,       0x91, "ATape",      SEND,      RELAY_ON},
+  {0x001,       0x92, "CD",         SEND,      RELAY_ON},
+  {0x001,       0x93, "Phono",      SEND,      RELAY_ON},
+  {0x001,       0x94, "S-ATape",    SEND,      RELAY_ON},
+  {0x000,       0x88, "Text",       SEND,      RELAY_ON},
 
-  {0x000, 0x80, "L-TV",       SKICKA,      RELA_PA},
-  {0x100, 0x80, "L-TV",       SKICKA,      RELA_PA},
-  {0x101, 0x81, "L-Radio",    SKICKA,      RELA_PA},
-  {0x005, 0x85, "L-VTape",    SKICKA,      RELA_PA},
-  {0x000, 0x8A, "L-Satelite", SKICKA,      RELA_PA},
-  {0x101, 0x91, "L-ATape",    SKICKA,      RELA_PA},
-  {0x101, 0x92, "L-CD",       SKICKA,      RELA_PA},
-  {0x101, 0x93, "L-Phono",    SKICKA,      RELA_PA},
-  {0x101, 0x94, "L-S-ATape",  SKICKA,      RELA_PA}
+  {0x000,       0x80, "L-TV",       SEND,      RELAY_ON},
+  {0x100,       0x80, "L-TV",       SEND,      RELAY_ON},
+  {0x101,       0x81, "L-Radio",    SEND,      RELAY_ON},
+  {0x005,       0x85, "L-VTape",    SEND,      RELAY_ON},
+  {0x000,       0x8A, "L-Satelite", SEND,      RELAY_ON},
+  {0x101,       0x91, "L-ATape",    SEND,      RELAY_ON},
+  {0x101,       0x92, "L-CD",       SEND,      RELAY_ON},
+  {0x101,       0x93, "L-Phono",    SEND,      RELAY_ON},
+  {0x101,       0x94, "L-S-ATape",  SEND,      RELAY_ON}
 };
 
-const byte ANTAL_KNAPPAR = sizeof(KNAPPAR) / sizeof(KNAPPAR[0]);
+const byte BUTTON_COUNT = sizeof(BUTTONS) / sizeof(BUTTONS[0]);
 
 
 // --------------------------------------------------
-// MOTTAGARE - samma för IR-ögat och MCL
+// RECEIVER - the same for the IR Eye and MCL
 //
-// Tiden mellan två pulser, i steg om 3,125 ms:
-//   1 = biten blir 0, 2 = samma bit som förut, 3 = biten blir 1
-//   4 = slut på telegrammet, 5 = start på telegrammet
+// The time between two pulses, in steps of 3.125 ms:
+//   1 = the bit becomes 0, 2 = same bit as before, 3 = the bit becomes 1
+//   4 = end of telegram, 5 = start of telegram
 // --------------------------------------------------
 
-const unsigned int STEG_US = 3125;
-const unsigned int MIN_PERIOD_US = 2300;    // kortare än så är störningar
-const byte KO = 64;                         // måste vara en tvåpotens
+const unsigned int STEP_US = 3125;
+const unsigned int MIN_PERIOD_US = 2300;    // anything shorter is noise
+const byte QUEUE_SIZE = 64;                 // must be a power of two
 
-struct Mottagare {
-  volatile unsigned int ko[KO];
+struct Receiver {
+  volatile unsigned int queue[QUEUE_SIZE];
   volatile byte in = 0;
-  volatile byte ut = 0;
-  volatile unsigned long senastePuls = 0;
+  volatile byte out = 0;
+  volatile unsigned long lastPulse = 0;
 
-  bool iTelegram = false;
+  bool inTelegram = false;
   byte bit = 1;
-  byte antal = 0;                           // antal bitar i telegrammet
+  byte count = 0;                           // number of bits in the telegram
   uint64_t data = 0;
 
-  // Anropas av avbrottet vid varje puls
-  void puls() {
-    unsigned long nu = micros();
-    unsigned long tid = nu - senastePuls;
-    if (tid < MIN_PERIOD_US) return;
-    senastePuls = nu;
-    byte nasta = (in + 1) & (KO - 1);
-    if (nasta == ut) return;
-    ko[in] = tid > 65535UL ? 65535U : (unsigned int)tid;
-    in = nasta;
+  // Called by the interrupt on every pulse
+  void pulse() {
+    unsigned long now = micros();
+    unsigned long elapsed = now - lastPulse;
+    if (elapsed < MIN_PERIOD_US) return;
+    lastPulse = now;
+    byte next = (in + 1) & (QUEUE_SIZE - 1);
+    if (next == out) return;
+    queue[in] = elapsed > 65535UL ? 65535U : (unsigned int)elapsed;
+    in = next;
   }
 
-  // true när ett helt telegram ligger i data och antal
-  bool las() {
-    while (ut != in) {
-      unsigned int tid = ko[ut];
-      ut = (ut + 1) & (KO - 1);
-      if (tolka(((unsigned long)tid + STEG_US / 2) / STEG_US)) return true;
+  // true when a complete telegram is available in data and count
+  bool read() {
+    while (out != in) {
+      unsigned int elapsed = queue[out];
+      out = (out + 1) & (QUEUE_SIZE - 1);
+      if (decode(((unsigned long)elapsed + STEP_US / 2) / STEP_US)) return true;
     }
     return false;
   }
 
-  bool tolka(byte steg) {
-    if (steg == 5) {
-      iTelegram = true;
+  bool decode(byte steps) {
+    if (steps == 5) {
+      inTelegram = true;
       bit = 1;
-      antal = 0;
+      count = 0;
       data = 0;
       return false;
     }
-    if (!iTelegram) return false;
-    if (steg == 4) {
-      iTelegram = false;
+    if (!inTelegram) return false;
+    if (steps == 4) {
+      inTelegram = false;
       return true;
     }
-    if (steg == 1 && bit == 1) bit = 0;
-    else if (steg == 3 && bit == 0) bit = 1;
-    else if (steg != 2) iTelegram = false;  // trasigt telegram
+    if (steps == 1 && bit == 1) bit = 0;
+    else if (steps == 3 && bit == 0) bit = 1;
+    else if (steps != 2) inTelegram = false;  // corrupt telegram
 
     data = (data << 1) | bit;
-    if (++antal > 64) iTelegram = false;
+    if (++count > 64) inTelegram = false;
     return false;
   }
 
-  unsigned long tystSedan() {
+  unsigned long quietFor() {
     noInterrupts();
-    unsigned long t = micros() - senastePuls;
+    unsigned long t = micros() - lastPulse;
     interrupts();
     return t;
   }
 };
 
-Mottagare ir;
-Mottagare mcl;
+Receiver ir;
+Receiver mcl;
 
-void irPuls() { ir.puls(); }
-void mclPuls() { mcl.puls(); }
+void irPulse() { ir.pulse(); }
+void mclPulse() { mcl.pulse(); }
 
 
 // --------------------------------------------------
-// SÄNDARE
+// TRANSMITTER
 // --------------------------------------------------
 
-const byte KNAPP_BITAR = 17;                // adress (9) + kommando (8)
-const unsigned int PULS_US = 1562;
-const unsigned long LEDIG_US = 50000UL;     // så tyst ska MCL vara före sändning
-const unsigned long MAX_VANTAN_MS = 1500;   // äldre knapptryck kastas
-const byte MAX_VANTANDE = 4;
+const byte BUTTON_BITS = 17;                // address (9) + command (8)
+const unsigned int PULSE_US = 1562;
+const unsigned long IDLE_US = 50000UL;      // MCL must be quiet this long before sending
+const unsigned long MAX_WAIT_MS = 1500;     // older button presses are dropped
+const byte MAX_PENDING = 4;
 
-unsigned long vantande[MAX_VANTANDE];
-byte antalVantande = 0;
-unsigned long vantatSedan = 0;
-unsigned long nastaPuls = 0;
+unsigned long pending[MAX_PENDING];
+byte pendingCount = 0;
+unsigned long waitingSince = 0;
+unsigned long nextPulse = 0;
 
-unsigned long egetTelegram = 0;             // det vi senast sände
-bool vantarPaEko = false;
+unsigned long ownTelegram = 0;              // the last one we sent
+bool waitingForEcho = false;
 
-void vantaTill(unsigned long t) {
+void waitUntil(unsigned long t) {
   while ((long)(micros() - t) < 0) {
   }
 }
 
-// En kort puls, och sedan nästa puls efter angivet antal steg
-void sandPuls(byte steg) {
-  vantaTill(nastaPuls);
-  digitalWrite(SAND_PIN, HIGH);
-  vantaTill(nastaPuls + PULS_US);
-  digitalWrite(SAND_PIN, LOW);
-  nastaPuls += (unsigned long)steg * STEG_US;
+// One short pulse, then the next pulse after the given number of steps
+void sendPulse(byte steps) {
+  waitUntil(nextPulse);
+  digitalWrite(SEND_PIN, HIGH);
+  waitUntil(nextPulse + PULSE_US);
+  digitalWrite(SEND_PIN, LOW);
+  nextPulse += (unsigned long)steps * STEP_US;
 }
 
-void sand(unsigned long telegram) {
-  byte forra = 1;
-  nastaPuls = micros() + 100;
-  sandPuls(1);
-  sandPuls(1);
-  sandPuls(5);
-  for (int8_t i = KNAPP_BITAR - 1; i >= 0; i--) {
+void sendTelegram(unsigned long telegram) {
+  byte previous = 1;
+  nextPulse = micros() + 100;
+  sendPulse(1);
+  sendPulse(1);
+  sendPulse(5);
+  for (int8_t i = BUTTON_BITS - 1; i >= 0; i--) {
     byte b = (telegram >> i) & 1;
-    sandPuls(b == forra ? 2 : (b ? 3 : 1));
-    forra = b;
+    sendPulse(b == previous ? 2 : (b ? 3 : 1));
+    previous = b;
   }
-  sandPuls(4);
-  sandPuls(1);
+  sendPulse(4);
+  sendPulse(1);
 }
 
-void laggIKo(unsigned long telegram) {
-  // Hålls VOL+ inne ska kommandona inte samlas på hög
-  if (antalVantande > 0 && vantande[antalVantande - 1] == telegram) return;
-  if (antalVantande >= MAX_VANTANDE) return;
-  if (antalVantande == 0) vantatSedan = millis();
-  vantande[antalVantande++] = telegram;
+void enqueue(unsigned long telegram) {
+  // Commands must not pile up while VOL+ is held down
+  if (pendingCount > 0 && pending[pendingCount - 1] == telegram) return;
+  if (pendingCount >= MAX_PENDING) return;
+  if (pendingCount == 0) waitingSince = millis();
+  pending[pendingCount++] = telegram;
 }
 
-void taBortForsta() {
-  antalVantande--;
-  for (byte i = 0; i < antalVantande; i++) vantande[i] = vantande[i + 1];
-  vantatSedan = millis();
+void removeFirst() {
+  pendingCount--;
+  for (byte i = 0; i < pendingCount; i++) pending[i] = pending[i + 1];
+  waitingSince = millis();
 }
 
-void skotSandning() {
-  if (vantarPaEko && mcl.tystSedan() > LEDIG_US) {
-    vantarPaEko = false;
-    Serial.println(F("MCL: sandningen kunde inte lasas tillbaka"));
+void handleSending() {
+  if (waitingForEcho && mcl.quietFor() > IDLE_US) {
+    waitingForEcho = false;
+    Serial.println(F("MCL: the transmission could not be read back"));
   }
-  if (antalVantande == 0) return;
+  if (pendingCount == 0) return;
 
-  if (digitalRead(MCL_PIN) == HIGH && mcl.tystSedan() > LEDIG_US) {
-    egetTelegram = vantande[0];
-    taBortForsta();
-    sand(egetTelegram);
-    vantarPaEko = true;
-  } else if (millis() - vantatSedan > MAX_VANTAN_MS) {
-    antalVantande = 0;
-    Serial.println(F("MCL: ledaren ar upptagen eller lag, inget sant"));
+  if (digitalRead(MCL_PIN) == HIGH && mcl.quietFor() > IDLE_US) {
+    ownTelegram = pending[0];
+    removeFirst();
+    sendTelegram(ownTelegram);
+    waitingForEcho = true;
+  } else if (millis() - waitingSince > MAX_WAIT_MS) {
+    pendingCount = 0;
+    Serial.println(F("MCL: the wire is busy or low, nothing sent"));
   }
 }
 
 
 // --------------------------------------------------
-// KNAPPAR OCH UTSKRIFT
+// BUTTONS AND SERIAL OUTPUT
 // --------------------------------------------------
 
-bool hittaKnapp(unsigned long telegram, Knapp &k) {
-  for (byte i = 0; i < ANTAL_KNAPPAR; i++) {
-    memcpy_P(&k, &KNAPPAR[i], sizeof(Knapp));
-    if (k.kommando == (byte)telegram &&
-        (k.adress == ALLA || k.adress == (unsigned int)(telegram >> 8))) {
+bool findButton(unsigned long telegram, Button &b) {
+  for (byte i = 0; i < BUTTON_COUNT; i++) {
+    memcpy_P(&b, &BUTTONS[i], sizeof(Button));
+    if (b.command == (byte)telegram &&
+        (b.address == ANY_ADDRESS || b.address == (unsigned int)(telegram >> 8))) {
       return true;
     }
   }
   return false;
 }
 
-void skrivHex(unsigned int v, byte siffror) {
+void printHex(unsigned int v, byte digits) {
   Serial.print(F("0x"));
-  while (siffror-- > 0) Serial.print((v >> (4 * siffror)) & 0xF, HEX);
+  while (digits-- > 0) Serial.print((v >> (4 * digits)) & 0xF, HEX);
 }
 
-void knappTryckt(unsigned long telegram) {
-  Knapp k;
-  if (!hittaKnapp(telegram, k)) {
-    laggIKo(telegram);
-    Serial.print(F("IR: okand knapp, skickas till MCL. Rad till KNAPPAR: {"));
-    skrivHex(telegram >> 8, 3);
+void buttonPressed(unsigned long telegram) {
+  Button b;
+  if (!findButton(telegram, b)) {
+    enqueue(telegram);
+    Serial.print(F("IR: unknown button, sending to MCL. Row for BUTTONS: {"));
+    printHex(telegram >> 8, 3);
     Serial.print(F(", "));
-    skrivHex(telegram & 0xFF, 2);
-    Serial.println(F(", \"NAMN\", SKICKA, RELA_ORORD},"));
+    printHex(telegram & 0xFF, 2);
+    Serial.println(F(", \"NAME\", SEND, RELAY_UNCHANGED},"));
     return;
   }
 
   Serial.print(F("IR: "));
-  Serial.print(k.namn);
+  Serial.print(b.name);
 
-  if (k.rela != RELA_ORORD) {
-    digitalWrite(RELAY_PIN, k.rela == RELA_PA ? HIGH : LOW);
-    Serial.print(k.rela == RELA_PA ? F(", rela pa") : F(", rela av"));
+  if (b.relay != RELAY_UNCHANGED) {
+    digitalWrite(RELAY_PIN, b.relay == RELAY_ON ? HIGH : LOW);
+    Serial.print(b.relay == RELAY_ON ? F(", relay on") : F(", relay off"));
   }
-  if (k.mcl == SKICKA) {
-    laggIKo(telegram);
-    Serial.print(F(", skickas till MCL"));
+  if (b.mcl == SEND) {
+    enqueue(telegram);
+    Serial.print(F(", sending to MCL"));
   }
   Serial.println();
 }
 
 void mclTelegram() {
-  if (mcl.antal == KNAPP_BITAR) {
+  if (mcl.count == BUTTON_BITS) {
     unsigned long telegram = mcl.data;
-    if (vantarPaEko && telegram == egetTelegram) {
-      vantarPaEko = false;
-      Serial.println(F("MCL: sant"));
+    if (waitingForEcho && telegram == ownTelegram) {
+      waitingForEcho = false;
+      Serial.println(F("MCL: sent"));
       return;
     }
-    // Har ett annat IR-öga redan skickat samma knapp ska den inte skickas igen
-    if (antalVantande > 0 && vantande[0] == telegram) taBortForsta();
+    // If another IR Eye has already sent the same button, do not send it again
+    if (pendingCount > 0 && pending[0] == telegram) removeFirst();
 
-    Knapp k;
-    Serial.print(F("MCL: annan enhet skickade "));
-    if (hittaKnapp(telegram, k)) {
-      Serial.println(k.namn);
+    Button b;
+    Serial.print(F("MCL: another device sent "));
+    if (findButton(telegram, b)) {
+      Serial.println(b.name);
     } else {
-      skrivHex(telegram >> 8, 3);
+      printHex(telegram >> 8, 3);
       Serial.print(' ');
-      skrivHex(telegram & 0xFF, 2);
+      printHex(telegram & 0xFF, 2);
       Serial.println();
     }
     return;
   }
 
-  if (mcl.antal == 40) {                    // status från förstärkaren
+  if (mcl.count == 40) {                    // status from the amplifier
     byte b[5];
     for (byte i = 0; i < 5; i++) b[i] = mcl.data >> (32 - 8 * i);
     Serial.print(F("MCL: status"));
     for (byte i = 0; i < 5; i++) {
       Serial.print(' ');
-      skrivHex(b[i], 2);
+      printHex(b[i], 2);
     }
     if (b[2] == 0x48 && b[3] == (byte)(0x40 + 2 * b[4])) {
-      Serial.print(F(", volym "));
+      Serial.print(F(", volume "));
       Serial.print(b[4]);
     }
     Serial.println();
@@ -332,24 +333,24 @@ void mclTelegram() {
 // --------------------------------------------------
 
 void setup() {
-  digitalWrite(SAND_PIN, LOW);
-  pinMode(SAND_PIN, OUTPUT);
+  digitalWrite(SEND_PIN, LOW);
+  pinMode(SEND_PIN, OUTPUT);
   digitalWrite(RELAY_PIN, LOW);
   pinMode(RELAY_PIN, OUTPUT);
   pinMode(MCL_PIN, INPUT);
   pinMode(IR_PIN, INPUT_PULLUP);
 
-  attachInterrupt(digitalPinToInterrupt(MCL_PIN), mclPuls, FALLING);
-  attachInterrupt(digitalPinToInterrupt(IR_PIN), irPuls, FALLING);
+  attachInterrupt(digitalPinToInterrupt(MCL_PIN), mclPulse, FALLING);
+  attachInterrupt(digitalPinToInterrupt(IR_PIN), irPulse, FALLING);
 
   Serial.begin(115200);
-  Serial.println(F("Beo4 till MCL startad."));
-  Serial.print(F("MCL-ledaren i vila: "));
-  Serial.println(digitalRead(MCL_PIN) ? F("HOG (ratt)") : F("LAG (fel)"));
+  Serial.println(F("Beo4 to MCL started."));
+  Serial.print(F("MCL wire at idle: "));
+  Serial.println(digitalRead(MCL_PIN) ? F("HIGH (correct)") : F("LOW (wrong)"));
 }
 
 void loop() {
-  if (ir.las() && ir.antal == KNAPP_BITAR) knappTryckt(ir.data);
-  if (mcl.las()) mclTelegram();
-  skotSandning();
+  if (ir.read() && ir.count == BUTTON_BITS) buttonPressed(ir.data);
+  if (mcl.read()) mclTelegram();
+  handleSending();
 }

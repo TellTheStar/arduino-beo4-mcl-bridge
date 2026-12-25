@@ -76,17 +76,17 @@ No extra libraries are needed.
 
 ## Adding a button
 
-Press the button with the Serial Monitor open. An unknown button prints a ready-made row for the `KNAPPAR` table in the sketch:
+Press the button with the Serial Monitor open. An unknown button prints a ready-made row for the `BUTTONS` table in the sketch:
 
 ```cpp
-{0x001, 0x81, "NAMN", SKICKA, RELA_ORORD},
+{0x001, 0x81, "NAME", SEND, RELAY_UNCHANGED},
 ```
 
-Paste it into the table, end the row before it with a comma, and replace `NAMN` with a name of at most 10 characters.
+Paste it into the table, end the row before it with a comma, and replace `NAME` with a name of at most 10 characters.
 
 | Setting | Values |
 |---|---|
-| Send to MCL | `SKICKA` (send), `SKICKA_INTE` (do not send) |
-| Relay | `RELA_PA` (on), `RELA_AV` (off), `RELA_ORORD` (unchanged) |
+| Send to MCL | `SEND` (send), `DONT_SEND` (do not send) |
+| Relay | `RELAY_ON` (on), `RELAY_OFF` (off), `RELAY_UNCHANGED` (unchanged) |
 
-Use `ALLA` as the address if the button should match in every mode.
+Use `ANY_ADDRESS` as the address if the button should match in every mode.
