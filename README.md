@@ -26,14 +26,6 @@ The IR Eye receives the signal from the Beo4 and passes it on as pulses on the w
 | Yellow | Not used in this build | – |
 | Blue/grey | Not used in this build | – |
 
-The wire functions are those of the unit used in this project, so check yours before connecting it. Photos of the same type of unit are in [this Auctionet listing](https://auctionet.com/en/2256392-bang-olufsen-beocenter-9000-speaker-beovox-cx50-1990s-link-system-3-types-2046).
-
-### Other parts
-
-- **2N2222A** transistor: pulls the MCL wire low when the Arduino transmits. The leg order differs between manufacturers, so check the datasheet for yours.
-- **L7805CV** voltage regulator: makes 5 V from the roughly 7 V supply. In the wiring diagram, pink is IN, violet is GND and orange is OUT.
-- **5 V relay module** with a Songle SRD-5VDC-SL-C relay: the order of the pins and terminals varies between modules, so follow the markings on yours.
-
 ## Wiring
 
 ![Wiring diagram for the MCL cable, IR Eye, relay module, L7805CV and Arduino Nano](images/wiring.svg)
@@ -47,17 +39,16 @@ The wire functions are those of the unit used in this project, so check yours be
 | 5V | 5 V from an L7805CV, which also powers the IR Eye (green) and the relay |
 | GND | Common ground: L7805CV, MCL data ground, IR Eye (brown), relay, transistor emitter |
 
-The 2N2222A also needs 10 kΩ from base to ground. Its collector goes to the MCL signal wire, on the MCL side of the 10 kΩ resistor to D2.
 
-The MCL wire measured 4.8 V at idle on the system this was built for. Measure yours before connecting it: the Arduino inputs tolerate at most 5 V.
+### Components explaination
+- **2N2222A** transistor: pulls the MCL wire low when the Arduino transmits. The 2N2222A also needs 10 kΩ from base to ground. Its collector goes to the MCL signal wire, on the MCL side of the 10 kΩ resistor to D2.
+- **L7805CV** voltage regulator: makes 5 V from the roughly 7 V supply. In the wiring diagram, pink is IN, violet is GND and orange is OUT.
+- **5 V relay module** with a Songle SRD-5VDC-SL-C relay: the order of the pins and terminals varies between modules, so follow the markings on yours.
 
-**Disconnect the 5V pin before you plug in USB** (on the circuit board, remove jumper JP1). Do not feed 5 V into VIN, which needs 7–12 V.
+The MCL wire measured 4.8 V at idle on the system.
 
-Keep these parts as drawn if you change the circuit:
-
-- Never connect D8 straight to the MCL wire. It must go through the 1 kΩ resistor and the transistor.
-- Keep the 10 kΩ resistor between D2 and the MCL wire. It protects both the Arduino and the B&O system.
-- Do not add a resistor from D2 to ground. It halved the signal and made it unreadable.
+**Disconnect the 5V pin before you plug in USB**
+(on the circuit board, remove jumper JP1).
 
 ## Circuit board
 
