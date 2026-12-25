@@ -15,7 +15,7 @@ An Arduino Nano sketch that receives button presses from a Bang & Olufsen Beo4 r
 
 The IR Eye receives the signal from the Beo4 and passes it on as pulses on the white wire.
 
-![IR Eye with its five wires: white is DATA to D3, green is +5 V, brown is GND, yellow and blue/grey are not used](images/ir-eye-wires.svg)
+![IR Eye with its five wires: white is DATA to D3, green is +5 V, brown is GND, yellow and blue/grey are not used](images/beo-ir-eye-timer-mute.svg)
 
 | Wire | Signal | Arduino |
 |---|---|---|
@@ -27,20 +27,11 @@ The IR Eye receives the signal from the Beo4 and passes it on as pulses on the w
 
 The wire functions are those of the unit used in this project, so check yours before connecting it. Photos of the same type of unit are in [this Auctionet listing](https://auctionet.com/en/2256392-bang-olufsen-beocenter-9000-speaker-beovox-cx50-1990s-link-system-3-types-2046).
 
-### Transistor and voltage regulator
+### Other parts
 
-| 2N2222A | L7805CV |
-|:---:|:---:|
-| <img src="images/2n2222a.jpg" width="260" alt="2N2222A transistor with its three legs, marked side up"> | <img src="images/l7805cv.jpg" width="260" alt="L7805CV regulator with pink, violet and orange wires"> |
-| Pulls the MCL wire low when the Arduino transmits | Makes 5 V from the roughly 7 V supply. Pink is IN, violet is GND, orange is OUT |
-
-The leg order of a 2N2222A differs between manufacturers, so check the datasheet for yours.
-
-### Relay module
-
-![5 V relay module with VCC, GND and IN on one side and NO, COM and NC on the other](images/relay-module.svg)
-
-A 5 V module with a Songle SRD-5VDC-SL-C relay. The order of the pins and terminals varies between modules, so follow the markings on yours.
+- **2N2222A** transistor: pulls the MCL wire low when the Arduino transmits. The leg order differs between manufacturers, so check the datasheet for yours.
+- **L7805CV** voltage regulator: makes 5 V from the roughly 7 V supply. In the wiring diagram, pink is IN, violet is GND and orange is OUT.
+- **5 V relay module** with a Songle SRD-5VDC-SL-C relay: the order of the pins and terminals varies between modules, so follow the markings on yours.
 
 ## Wiring
 
