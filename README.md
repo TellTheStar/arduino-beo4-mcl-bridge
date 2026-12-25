@@ -9,7 +9,40 @@ An Arduino Nano sketch that receives button presses from a Bang & Olufsen Beo4 r
 
 > **Status:** this version has been tested in simulation, but not yet confirmed on real hardware.
 
+## Components
+
+### B&O IR Eye
+
+The IR Eye receives the signal from the Beo4 and passes it on as pulses on the white wire.
+
+![IR Eye wires: white is DATA to D3, green is +5 V, brown is GND](images/ir-eye-wires.svg)
+
+| Wire | Signal | Arduino |
+|---|---|---|
+| White | DATA | D3 |
+| Green | +5 V | 5V |
+| Brown | GND | GND |
+
+The drawing shows the wire colours, not the exact shape of the IR Eye. These are the colours on the unit used in this project, so check yours before connecting it. For reference photos of B&O link equipment, see [this Auctionet listing](https://auctionet.com/en/2256392-bang-olufsen-beocenter-9000-speaker-beovox-cx50-1990s-link-system-3-types-2046).
+
+### Transistor and voltage regulator
+
+| 2N2222A | L7805CV |
+|:---:|:---:|
+| <img src="images/2n2222a.jpg" width="260" alt="2N2222A transistor with its three legs, marked side up"> | <img src="images/l7805cv.jpg" width="260" alt="L7805CV regulator with pink, violet and orange wires"> |
+| Pulls the MCL wire low when the Arduino transmits | Makes 5 V from the roughly 7 V supply. Pink is IN, violet is GND, orange is OUT |
+
+The leg order of a 2N2222A differs between manufacturers, so check the datasheet for yours.
+
+### Relay module
+
+![5 V relay module with VCC, GND and IN on one side and NO, COM and NC on the other](images/relay-module.svg)
+
+A 5 V module with a Songle SRD-5VDC-SL-C relay. The order of the pins and terminals varies between modules, so follow the markings on yours.
+
 ## Wiring
+
+![Wiring diagram for the MCL cable, IR Eye, relay module, L7805CV and Arduino Nano](images/wiring.svg)
 
 | Arduino | Connects to |
 |---|---|
@@ -25,6 +58,12 @@ The 2N2222A also needs 10 kΩ from base to ground. Its collector goes to the MCL
 The MCL wire measured 4.8 V at idle on the system this was built for. Measure yours before connecting it: the Arduino inputs tolerate at most 5 V.
 
 **Disconnect the 5V pin before you plug in USB.** Do not feed 5 V into VIN, which needs 7–12 V.
+
+### Circuit board
+
+<img src="images/pcb-rev5-top.png" width="420" alt="Top side of the circuit board, revision 5">
+
+A 50 × 53.5 mm board for the same circuit, with the relay on the board instead of on a separate module. This is a rendering of revision 5, which has not been built or tested yet. Resistor numbers on the board can differ from the wiring diagram.
 
 ## Getting started
 
