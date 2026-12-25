@@ -15,15 +15,17 @@ An Arduino Nano sketch that receives button presses from a Bang & Olufsen Beo4 r
 
 The IR Eye receives the signal from the Beo4 and passes it on as pulses on the white wire.
 
-![IR Eye wires: white is DATA to D3, green is +5 V, brown is GND](images/ir-eye-wires.svg)
+![IR Eye with its five wires: white is DATA to D3, green is +5 V, brown is GND, yellow and blue/grey are not used](images/ir-eye-wires.svg)
 
 | Wire | Signal | Arduino |
 |---|---|---|
 | White | DATA | D3 |
 | Green | +5 V | 5V |
 | Brown | GND | GND |
+| Yellow | Not used in this build | – |
+| Blue/grey | Not used in this build | – |
 
-The drawing shows the wire colours, not the exact shape of the IR Eye. These are the colours on the unit used in this project, so check yours before connecting it. For reference photos of B&O link equipment, see [this Auctionet listing](https://auctionet.com/en/2256392-bang-olufsen-beocenter-9000-speaker-beovox-cx50-1990s-link-system-3-types-2046).
+The wire functions are those of the unit used in this project, so check yours before connecting it. Photos of the same type of unit are in [this Auctionet listing](https://auctionet.com/en/2256392-bang-olufsen-beocenter-9000-speaker-beovox-cx50-1990s-link-system-3-types-2046).
 
 ### Transistor and voltage regulator
 
