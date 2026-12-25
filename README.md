@@ -2,12 +2,13 @@
 
 An Arduino Nano sketch that receives button presses from a Bang & Olufsen Beo4 remote through a B&O IR Eye, forwards them to the amplifier over MCL (Master Control Link) and switches a relay.
 
-- Buttons that are not in the button table are forwarded unchanged and leave the relay as it is.
-- **Mute** only switches the relay off. It is not sent to the amplifier.
-- **Off** switches the relay off and is sent to the amplifier.
-- All other buttons in the table switch the relay on and are sent to the amplifier.
+This library makes it possible to add additional "rooms" and speakers to an existing system.
 
-> **Status:** reading MCL and sending to the amplifier were each tested on the real system with an Arduino Uno. This combined version compiles for the Nano and has been tested in simulation, but is not yet confirmed on real hardware.
+This is how the relay is triggered:
+- **Mute** only switches the relay off. It is not sent to the B&O Master.
+- **Off** switches the relay off and is sent to the B&O Master.
+- All other buttons in the table switch the relay on and are sent to the amplifier.
+- Buttons that are not in the button table are forwarded unchanged and leave the relay as it is.
 
 ## Components
 
