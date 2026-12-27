@@ -1,14 +1,14 @@
 # Beo4 to MCL bridge for Arduino
 
-An Arduino Nano sketch that receives button presses from a Bang & Olufsen Beo4 remote through a B&O IR Eye, forwards them to the amplifier over MCL (Master Control Link) and switches a relay.
+An Arduino Nano sketch that receives button presses from a Bang & Olufsen Beo4 remote through a B&O IR Eye, forwards them to the amplifier over MCL (Master Control Link) and switches two relays, one for each speaker channel.
 
 This library makes it possible to add additional "rooms" and speakers to an existing system.
 
-This is how the relay is triggered:
-- **Mute** only switches the relay off. It is not sent to the B&O Master.
-- **Off** switches the relay off and is sent to the B&O Master.
-- All other buttons in the table switch the relay on and are sent to the amplifier.
-- Buttons that are not in the button table are forwarded unchanged and leave the relay as it is.
+This is how the relays are triggered. Both switch together, but each has its own pin and can be [controlled separately](#adding-a-button):
+- **Mute** only switches the relays off. It is not sent to the B&O Master.
+- **Off** switches the relays off and is sent to the B&O Master.
+- All other buttons in the table switch the relays on and are sent to the amplifier.
+- Buttons that are not in the button table are forwarded unchanged and leave the relays as they are.
 
 ## Components
 
@@ -34,7 +34,8 @@ The IR Eye receives the signal from the Beo4 and passes it on as pulses on the w
 |---|---|
 | D2 | MCL signal wire through a 10 kΩ resistor (receive) |
 | D3 | IR Eye DATA (white) |
-| D4 | Relay IN |
+| D4 | Left relay IN |
+| D6 | Right relay IN (not shown in the diagram) |
 | D8 | Base of a 2N2222A through 1 kΩ (transmit) |
 | 5V | 5 V from an L7805CV, which also powers the IR Eye (green) and the relay |
 | GND | Common ground: L7805CV, MCL data ground, IR Eye (brown), relay, transistor emitter |
@@ -90,7 +91,7 @@ You also need a B&O IR Eye and a Beo4 remote.
 | IR, 5V, GND (J2) | IR Eye. IR: white, 5V: green, GND: brown |
 | +7V, GND (J4) | About 7 V DC from the B&O system. **Check the polarity: there is no reverse-polarity protection** |
 
-D4 high switches the relay on. When the relay is off, or the board has no power, COM is connected to NC, so Mute and Off cut a speaker signal wired to NO. The relay contacts are not connected to the board's ground.
+D4 high switches the relay on. Revision 5 has only this one relay, so the sketch's right relay output on D6 is not connected to anything on the board. When the relay is off, or the board has no power, COM is connected to NC, so Mute and Off cut a speaker signal wired to NO. The relay contacts are not connected to the board's ground.
 
 ### Ordering
 
@@ -123,7 +124,7 @@ The board was prepared for PCBWay. Upload the Gerber zip under *Quick-order PCB*
 ### Expansion
 
 - Every Nano pin has its own extra hole just outside the Nano, labelled with the pin name.
-- D2, D3, D4 and D8 are already in use.
+- D2, D3, D4 and D8 are already in use. The sketch also uses D6 as the output for the right relay.
 - A0 is connected to D2 (MCL) and A1 to D3 (IR Eye) for voltage measurement. Use A0 and A1 as inputs only.
 - TX1 and RX0 are used by USB, and D13 is also connected to the Nano's LED.
 
@@ -149,7 +150,7 @@ No extra libraries are needed.
 Press the button with the Serial Monitor open. An unknown button prints a ready-made row for the `BUTTONS` table in the sketch:
 
 ```cpp
-{0x001, 0x81, "NAME", SEND, RELAY_UNCHANGED},
+{0x001, 0x81, "NAME", SEND, RELAY_UNCHANGED, RELAY_UNCHANGED},
 ```
 
 Paste it into the table, end the row before it with a comma, and replace `NAME` with a name of at most 10 characters.
@@ -157,6 +158,8 @@ Paste it into the table, end the row before it with a comma, and replace `NAME` 
 | Setting | Values |
 |---|---|
 | Send to MCL | `SEND` (send), `DONT_SEND` (do not send) |
-| Relay | `RELAY_ON` (on), `RELAY_OFF` (off), `RELAY_UNCHANGED` (unchanged) |
+| Left relay, then right relay | `RELAY_ON` (on), `RELAY_OFF` (off), `RELAY_UNCHANGED` (unchanged) |
+
+The two relay settings are independent. Give them different values to control the relays separately.
 
 Use `ANY_ADDRESS` as the address if the button should match in every mode.

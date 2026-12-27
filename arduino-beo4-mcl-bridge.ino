@@ -2,16 +2,18 @@
  * Beo4 -> IR Eye -> Arduino Nano -> MCL -> amplifier
  *
  * A button press on the remote is received by the IR Eye, looked up in the
- * BUTTONS table and forwarded on the MCL wire and/or used to switch the relay.
+ * BUTTONS table and forwarded on the MCL wire and/or used to switch the relays.
+ * Each relay has its own pin, so they can be switched together or separately.
  * Buttons that are not in the table are forwarded unchanged.
  *
  * Wiring:
  *   D2  white wire to R1 10 kohm, then MCL signal wire (white/black) (reads)
  *   D3  IR Eye DATA (white)
- *   D4  Relay IN
+ *   D4  Left relay (HIGH = on)
+ *   D6  Right relay (HIGH = on)
  *   D8  1 kohm to the base of a 2N2222A (transmits). 10 kohm base to GND,
  *       collector to MCL signal wire (white/black) before R1, emitter to GND
- *   5V  from L7805CV OUT, which also powers the IR Eye (green) and relay VCC.
+ *   5V  from L7805CV OUT, which also powers the IR Eye (green) and relays.
  *       Not VIN, which needs 7-12 V. Disconnect the 5V pin before plugging in USB
  *   GND common point: L7805CV GND, B&O supply ground,
  *       MCL data ground (black), IR Eye (brown), relay GND, emitter
@@ -21,21 +23,24 @@
 
 const byte MCL_PIN = 2;
 const byte IR_PIN = 3;
-const byte RELAY_PIN = 4;
+const byte LEFT_RELAY_PIN = 4;
+const byte RIGHT_RELAY_PIN = 6;
 const byte SEND_PIN = 8;          // HIGH pulls the MCL wire low through the transistor
 
 
 // --------------------------------------------------
 // BUTTON TABLE - add more rows here
 //
-// A button only needs to be listed if it should have a name, switch the relay
+// A button only needs to be listed if it should have a name, switch a relay
 // or not be forwarded. All other buttons are sent to MCL anyway.
 //
 // address, command: printed when an unknown button is pressed.
 //                   ANY_ADDRESS = the button matches whatever the address is
 //                   (TV mode, radio mode...)
 // mcl:              SEND or DONT_SEND to the amplifier
-// relay:            RELAY_ON, RELAY_OFF or RELAY_UNCHANGED
+// leftRelay, rightRelay:
+//                   RELAY_ON, RELAY_OFF or RELAY_UNCHANGED, one for each relay.
+//                   Use different values to control them separately.
 // --------------------------------------------------
 
 const unsigned int ANY_ADDRESS = 0xFFFF;
@@ -47,35 +52,36 @@ struct Button {
   byte command;
   char name[11];                  // at most 10 characters
   byte mcl;
-  byte relay;
+  byte leftRelay;
+  byte rightRelay;
 };
 
 const Button BUTTONS[] PROGMEM = {
-  {ANY_ADDRESS, 0x0D, "Mute",       DONT_SEND, RELAY_OFF},   // relay only
-  {ANY_ADDRESS, 0x0C, "Off",        SEND,      RELAY_OFF},
-  {ANY_ADDRESS, 0x35, "GO",         SEND,      RELAY_ON},
-  {ANY_ADDRESS, 0x60, "VOL+",       SEND,      RELAY_ON},
-  {ANY_ADDRESS, 0x64, "VOL-",       SEND,      RELAY_ON},
+  {ANY_ADDRESS, 0x0D, "Mute",       DONT_SEND, RELAY_OFF, RELAY_OFF},   // relays only
+  {ANY_ADDRESS, 0x0C, "Off",        SEND,      RELAY_OFF, RELAY_OFF},
+  {ANY_ADDRESS, 0x35, "GO",         SEND,      RELAY_ON,  RELAY_ON},
+  {ANY_ADDRESS, 0x60, "VOL+",       SEND,      RELAY_ON,  RELAY_ON},
+  {ANY_ADDRESS, 0x64, "VOL-",       SEND,      RELAY_ON,  RELAY_ON},
 
-  {0x001,       0x80, "TV",         SEND,      RELAY_ON},
-  {0x001,       0x81, "RADIO",      SEND,      RELAY_ON},
-  {0x001,       0x85, "VTape",      SEND,      RELAY_ON},
-  {0x001,       0x8A, "Satelite",   SEND,      RELAY_ON},
-  {0x001,       0x91, "ATape",      SEND,      RELAY_ON},
-  {0x001,       0x92, "CD",         SEND,      RELAY_ON},
-  {0x001,       0x93, "Phono",      SEND,      RELAY_ON},
-  {0x001,       0x94, "S-ATape",    SEND,      RELAY_ON},
-  {0x000,       0x88, "Text",       SEND,      RELAY_ON},
+  {0x001,       0x80, "TV",         SEND,      RELAY_ON,  RELAY_ON},
+  {0x001,       0x81, "RADIO",      SEND,      RELAY_ON,  RELAY_ON},
+  {0x001,       0x85, "VTape",      SEND,      RELAY_ON,  RELAY_ON},
+  {0x001,       0x8A, "Satelite",   SEND,      RELAY_ON,  RELAY_ON},
+  {0x001,       0x91, "ATape",      SEND,      RELAY_ON,  RELAY_ON},
+  {0x001,       0x92, "CD",         SEND,      RELAY_ON,  RELAY_ON},
+  {0x001,       0x93, "Phono",      SEND,      RELAY_ON,  RELAY_ON},
+  {0x001,       0x94, "S-ATape",    SEND,      RELAY_ON,  RELAY_ON},
+  {0x000,       0x88, "Text",       SEND,      RELAY_ON,  RELAY_ON},
 
-  {0x000,       0x80, "L-TV",       SEND,      RELAY_ON},
-  {0x100,       0x80, "L-TV",       SEND,      RELAY_ON},
-  {0x101,       0x81, "L-Radio",    SEND,      RELAY_ON},
-  {0x005,       0x85, "L-VTape",    SEND,      RELAY_ON},
-  {0x000,       0x8A, "L-Satelite", SEND,      RELAY_ON},
-  {0x101,       0x91, "L-ATape",    SEND,      RELAY_ON},
-  {0x101,       0x92, "L-CD",       SEND,      RELAY_ON},
-  {0x101,       0x93, "L-Phono",    SEND,      RELAY_ON},
-  {0x101,       0x94, "L-S-ATape",  SEND,      RELAY_ON}
+  {0x000,       0x80, "L-TV",       SEND,      RELAY_ON,  RELAY_ON},
+  {0x100,       0x80, "L-TV",       SEND,      RELAY_ON,  RELAY_ON},
+  {0x101,       0x81, "L-Radio",    SEND,      RELAY_ON,  RELAY_ON},
+  {0x005,       0x85, "L-VTape",    SEND,      RELAY_ON,  RELAY_ON},
+  {0x000,       0x8A, "L-Satelite", SEND,      RELAY_ON,  RELAY_ON},
+  {0x101,       0x91, "L-ATape",    SEND,      RELAY_ON,  RELAY_ON},
+  {0x101,       0x92, "L-CD",       SEND,      RELAY_ON,  RELAY_ON},
+  {0x101,       0x93, "L-Phono",    SEND,      RELAY_ON,  RELAY_ON},
+  {0x101,       0x94, "L-S-ATape",  SEND,      RELAY_ON,  RELAY_ON}
 };
 
 const byte BUTTON_COUNT = sizeof(BUTTONS) / sizeof(BUTTONS[0]);
@@ -263,6 +269,11 @@ void printHex(unsigned int v, byte digits) {
   while (digits-- > 0) Serial.print((v >> (4 * digits)) & 0xF, HEX);
 }
 
+void switchRelay(byte pin, byte state) {
+  digitalWrite(pin, state == RELAY_ON ? HIGH : LOW);
+  Serial.print(state == RELAY_ON ? F(" on") : F(" off"));
+}
+
 void buttonPressed(unsigned long telegram) {
   Button b;
   if (!findButton(telegram, b)) {
@@ -271,16 +282,20 @@ void buttonPressed(unsigned long telegram) {
     printHex(telegram >> 8, 3);
     Serial.print(F(", "));
     printHex(telegram & 0xFF, 2);
-    Serial.println(F(", \"NAME\", SEND, RELAY_UNCHANGED},"));
+    Serial.println(F(", \"NAME\", SEND, RELAY_UNCHANGED, RELAY_UNCHANGED},"));
     return;
   }
 
   Serial.print(F("IR: "));
   Serial.print(b.name);
 
-  if (b.relay != RELAY_UNCHANGED) {
-    digitalWrite(RELAY_PIN, b.relay == RELAY_ON ? HIGH : LOW);
-    Serial.print(b.relay == RELAY_ON ? F(", relay on") : F(", relay off"));
+  if (b.leftRelay != RELAY_UNCHANGED) {
+    Serial.print(F(", left relay"));
+    switchRelay(LEFT_RELAY_PIN, b.leftRelay);
+  }
+  if (b.rightRelay != RELAY_UNCHANGED) {
+    Serial.print(F(", right relay"));
+    switchRelay(RIGHT_RELAY_PIN, b.rightRelay);
   }
   if (b.mcl == SEND) {
     enqueue(telegram);
@@ -335,8 +350,10 @@ void mclTelegram() {
 void setup() {
   digitalWrite(SEND_PIN, LOW);
   pinMode(SEND_PIN, OUTPUT);
-  digitalWrite(RELAY_PIN, LOW);
-  pinMode(RELAY_PIN, OUTPUT);
+  digitalWrite(LEFT_RELAY_PIN, LOW);        // both relays off at startup
+  pinMode(LEFT_RELAY_PIN, OUTPUT);
+  digitalWrite(RIGHT_RELAY_PIN, LOW);
+  pinMode(RIGHT_RELAY_PIN, OUTPUT);
   pinMode(MCL_PIN, INPUT);
   pinMode(IR_PIN, INPUT_PULLUP);
 
