@@ -66,25 +66,27 @@ The board has four 3.2 mm holes for M3 screws, one in each corner, centred 3 mm 
 
 ### Bill of materials
 
-All parts are through-hole. Quantities are for one board.
+All parts are through-hole. Quantities are for one board. Several parts come from the same kits, so check for repeated links before ordering.
 
-| Designator | Qty | Part | Notes |
-|---|:---:|---|---|
-| A1 | 1 | Arduino Nano, ATmega328P, 5 V | Classic Nano. 3.3 V models do not fit this design |
-| A1 (socket) | 2 | Female header, 1 × 15, 2.54 mm | Recommended, so the Nano can be removed |
-| K1, K2 | 2 | Relay, Songle SRD-05VDC-SL-C | Bare relays, not ready-made modules. K1 is left, K2 is right |
-| U1 | 1 | Voltage regulator L7805CV, TO-220 | Metal tab faces the relays |
-| Q4 | 1 | P-channel MOSFET IRF9540N, TO-220 | Reverse-polarity protection. Metal tab faces R3 and R9. IRF4905 also fits |
-| Q1, Q2, Q5 | 3 | NPN transistor 2N2222A, TO-92 | Leg order must be E-B-C, see [Assembly](#assembly) |
-| D1, D3 | 2 | Diode 1N4007 | Band matches the line on the board (square pad) |
-| C1 | 1 | Ceramic capacitor 0.33 µF, 25 V or higher | Marked 334. No polarity |
-| C2 | 1 | Ceramic capacitor 0.1 µF, 25 V or higher | Marked 104. No polarity |
-| R1, R2, R5, R11 | 4 | Resistor 10 kΩ, 1/4 W | |
-| R3, R4, R10 | 3 | Resistor 1 kΩ, 1/4 W | |
-| J3, J7 | 2 | Screw terminal, 3-pole, 5 mm pitch | Speakers. 5.08 mm also fits |
-| J1, J2 | 2 | Screw terminal, 3-pole, 2.54 mm pitch | J1 is supply and MCL, J2 is the IR Eye. Takes wires up to about 0.8 mm² |
-| JP1 | 1 | Pin header, 1 × 2, 2.54 mm, with jumper cap | Must be fitted in normal use |
-| J5, J6 | 2 | Pin header, 1 × 15, 2.54 mm | Optional, only for expansion |
+The Amazon.se links were found by search on 27 December 2026. Price, stock and exact contents have not been checked. In particular, check the leg order of the 2N2222A, and that the resistor kit contains 1, 10, 22 and 33 kΩ.
+
+| Designator | Qty | Part | Notes | Amazon.se |
+|---|:---:|---|---|---|
+| A1 | 1 | Arduino Nano, ATmega328P, 5 V | Classic Nano. 3.3 V models do not fit this design | [AZDelivery Nano V3](https://www.amazon.se/dp/B01LWSJBTD) |
+| A1 (socket) | 2 | Female header, 1 × 15, 2.54 mm | Recommended, so the Nano can be removed | [Pin header kit](https://www.amazon.se/dp/B0CSJBJZQK) |
+| K1, K2 | 2 | Relay, Songle SRD-05VDC-SL-C | Bare relays, not ready-made modules. K1 is left, K2 is right | [Relay, set of 2](https://www.amazon.se/dp/B0745BKY36) |
+| U1 | 1 | Voltage regulator L7805CV, TO-220 | Metal tab faces the relays | [L7805CV, pack of 20](https://www.amazon.se/dp/B0831M5RSJ) |
+| Q4 | 1 | P-channel MOSFET IRF9540N, TO-220 | Reverse-polarity protection. Metal tab faces R3 and R9. IRF4905 also fits | [IRF9540N, pack of 10](https://www.amazon.se/dp/B086YW4TPD) |
+| Q1, Q2, Q5 | 3 | NPN transistor 2N2222A, TO-92 | Leg order must be E-B-C, see [Assembly](#assembly) | [2N2222A, pack of 100](https://www.amazon.se/dp/B07PLJ3PFK) |
+| D1, D3 | 2 | Diode 1N4007 | Band matches the line on the board (square pad) | [Diode kit](https://www.amazon.se/dp/B07R9K7K99) |
+| C1 | 1 | Ceramic capacitor 0.33 µF, 25 V or higher | Marked 334. No polarity | [Ceramic capacitor kit](https://www.amazon.se/dp/B087785H1J) |
+| C2 | 1 | Ceramic capacitor 0.1 µF, 25 V or higher | Marked 104. No polarity | [Ceramic capacitor kit](https://www.amazon.se/dp/B087785H1J) |
+| R1, R2, R5, R11 | 4 | Resistor 10 kΩ, 1/4 W | | [Resistor kit](https://www.amazon.se/dp/B07L851T3V) |
+| R3, R4, R10 | 3 | Resistor 1 kΩ, 1/4 W | | [Resistor kit](https://www.amazon.se/dp/B07L851T3V) |
+| J3, J7 | 2 | Screw terminal, 3-pole, 5 mm pitch | Speakers. 5.08 mm also fits | [Screw terminal kit, 5 mm](https://www.amazon.se/dp/B087RN8FDZ) |
+| J1, J2 | 2 | Screw terminal, 3-pole, 2.54 mm pitch | J1 is supply and MCL, J2 is the IR Eye. Takes wires up to about 0.8 mm² | [Screw terminal kit, 2.54 mm](https://www.amazon.se/dp/B0CKYZZHT9) |
+| JP1 | 1 | Pin header, 1 × 2, 2.54 mm, with jumper cap | Must be fitted in normal use | [Pin header kit](https://www.amazon.se/dp/B0CSJBJZQK) |
+| J5, J6 | 2 | Pin header, 1 × 15, 2.54 mm | Optional, only for expansion | [Pin header kit](https://www.amazon.se/dp/B0CSJBJZQK) |
 
 You also need a B&O IR Eye and a Beo4 remote.
 
@@ -140,17 +142,17 @@ The board was prepared for PCBWay. Upload the Gerber zip under *Quick-order PCB*
 
 The board has a place for a Seeed XIAO ESP32C3. **There is no software for it yet:** the sketch does not listen on D5, and the ESP32 needs a program of its own. Leave all of these parts out if you do not use it. The rest of the board is not affected.
 
-| Designator | Qty | Part | Notes |
-|---|:---:|---|---|
-| A2 | 1 | Seeed XIAO ESP32C3 | USB connector faces the right edge of the board. Connect the supplied antenna |
-| A2 (socket) | 2 | Female header, 1 × 7, 2.54 mm | Recommended, so the module can be removed |
-| Q3 | 1 | NPN transistor 2N2222A, TO-92 | Same leg order as Q1, Q2 and Q5 |
-| D2 | 1 | Schottky diode 1N5817 | Band matches the line on the board (square pad) |
-| C3 | 1 | Electrolytic capacitor 470 µF, 16 V | 8 mm diameter, 3.5 mm lead spacing. Long leg to + |
-| R6 | 1 | Resistor 1 kΩ, 1/4 W | |
-| R7 | 1 | Resistor 10 kΩ, 1/4 W | |
-| R8 | 1 | Resistor 22 kΩ, 1/4 W | |
-| R9 | 1 | Resistor 33 kΩ, 1/4 W | |
+| Designator | Qty | Part | Notes | Amazon.se |
+|---|:---:|---|---|---|
+| A2 | 1 | Seeed XIAO ESP32C3 | USB connector faces the right edge of the board. Connect the supplied antenna | [XIAO ESP32C3](https://www.amazon.se/dp/B0B94JZ2YF) |
+| A2 (socket) | 2 | Female header, 1 × 7, 2.54 mm | Recommended, so the module can be removed | [Pin header kit](https://www.amazon.se/dp/B0CSJBJZQK) |
+| Q3 | 1 | NPN transistor 2N2222A, TO-92 | Same leg order as Q1, Q2 and Q5 | [2N2222A, pack of 100](https://www.amazon.se/dp/B07PLJ3PFK) |
+| D2 | 1 | Schottky diode 1N5817 | Band matches the line on the board (square pad) | [Diode kit](https://www.amazon.se/dp/B07R9K7K99) |
+| C3 | 1 | Electrolytic capacitor 470 µF, 16 V | 8 mm diameter, 3.5 mm lead spacing. Long leg to + | [470 µF, pack of 10](https://www.amazon.se/dp/B07X1LKQ62) |
+| R6 | 1 | Resistor 1 kΩ, 1/4 W | | [Resistor kit](https://www.amazon.se/dp/B07L851T3V) |
+| R7 | 1 | Resistor 10 kΩ, 1/4 W | | [Resistor kit](https://www.amazon.se/dp/B07L851T3V) |
+| R8 | 1 | Resistor 22 kΩ, 1/4 W | | [Resistor kit](https://www.amazon.se/dp/B07L851T3V) |
+| R9 | 1 | Resistor 33 kΩ, 1/4 W | | [Resistor kit](https://www.amazon.se/dp/B07L851T3V) |
 
 The ESP32 sends from D10 to the Nano's D5 through Q3, and reads the Nano's serial output from TX1 on its D7 (115200 baud). Use the Nano's D5 as an input only.
 
